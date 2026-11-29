@@ -1,0 +1,33 @@
+name: Render Zombie Shorts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        comp: [ZombieShort-D1, ZombieShort-D2, ZombieShort-D3, ZombieShort-D4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Render ${{ matrix.comp }}
+        run: npx remotion render ${{ matrix.comp }} out/${{ matrix.comp }}.mp4 --codec=h264 --crf=24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ matrix.comp }}
+          path: out/${{ matrix.comp }}.mp4
+          if-no-files-found: error
